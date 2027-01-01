@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { RunnerStatusSchema } from './runner-status.js';
 
+export * from './definitions.js';
 export * from './local-api.js';
 export * from './runner-status.js';
 

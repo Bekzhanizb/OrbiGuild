@@ -1,24 +1,25 @@
 import { z } from 'zod';
 import { RunnerStatusSchema } from './runner-status.js';
 
-const ScopeSchema = z.literal('status:read');
+// Reading status and editing definitions. Neither allows anything to run.
+const ScopesSchema = z.tuple([z.literal('status:read'), z.literal('definitions:write')]);
 
 export const PairingRequestSchema = z.strictObject({
-  protocolVersion: z.literal(1),
+  protocolVersion: z.literal(2),
   // Crockford base32: no I, L, O or U.
   code: z.string().regex(/^[0-9A-HJKMNP-TV-Z]{10}$/),
 });
 
 export const PairingGrantSchema = z.strictObject({
-  protocolVersion: z.literal(1),
+  protocolVersion: z.literal(2),
   token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
-  scope: ScopeSchema,
+  scopes: ScopesSchema,
   expiresAt: z.iso.datetime(),
 });
 
 export const LocalStatusSchema = z.strictObject({
-  protocolVersion: z.literal(1),
-  scope: ScopeSchema,
+  protocolVersion: z.literal(2),
+  scopes: ScopesSchema,
   expiresAt: z.iso.datetime(),
   runner: RunnerStatusSchema,
 });
@@ -31,6 +32,9 @@ export const LocalErrorSchema = z.strictObject({
     'method_not_allowed',
     'pairing_failed',
     'unauthorized',
+    'limit_reached',
+    'unknown_member',
+    'storage_failed',
   ]),
 });
 
