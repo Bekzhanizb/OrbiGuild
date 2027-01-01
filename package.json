@@ -14,7 +14,7 @@
     "packages/*"
   ],
   "scripts": {
-    "build:shared": "npm run build -w @orbiguild/contracts && npm run build -w @orbiguild/core",
+    "build:shared": "npm run build -w @orbiguild/contracts && npm run build -w @orbiguild/core && npm run build -w @orbiguild/storage",
     "dev": "npm run build:shared && concurrently --kill-others --names web,runner \"npm run dev -w @orbiguild/web\" \"npm run dev -w @orbiguild/runner\"",
     "typecheck": "npm run build:shared && npm run typecheck --workspaces",
     "lint": "eslint . --max-warnings 0",

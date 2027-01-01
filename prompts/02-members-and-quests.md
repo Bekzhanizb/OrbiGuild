@@ -173,8 +173,8 @@ export function openStorage(directory: string, options?: { now?: () => Date }): 
 
 Use `STRICT` tables, prepared statements, foreign keys with `ON DELETE SET NULL`, a
 2000 ms busy timeout and the default rollback journal. Identify the file with
-`application_id` `0x4F524247` and the schema with `user_version`. Run each migration and
-its version change in one `BEGIN IMMEDIATE` transaction. Before migrating an existing
+`application_id` `0x4F524247` and the schema with `user_version`. Run all pending
+migrations and the version change in one `BEGIN IMMEDIATE` transaction. Before migrating an existing
 file, write `guild.v<old>.<timestamp>.bak` with `VACUUM INTO`. An empty or missing file is
 new; any other file without the ID is foreign. Create the folder with mode 0700 and the
 file with 0600 where the OS supports it. Parse every row with the shared schemas.

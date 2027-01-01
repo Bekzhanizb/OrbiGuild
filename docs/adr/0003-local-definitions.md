@@ -27,7 +27,7 @@ Neither may create execution authority.
   cannot create a duplicate. Limits are 50 members and 200 quests.
 - **Meaning:** a class is a label. A quest is always a `draft`. Deleting a member leaves
   their quests unassigned.
-- **Migrations:** each runs in one transaction after a backup copy is written. A newer,
+- **Migrations:** all pending steps run in one transaction after a backup is written. A newer,
   foreign or unreadable file is never changed, and the runner refuses to start.
 
 The [stage 02 brief](../../prompts/02-members-and-quests.md) defines fields, routes and
