@@ -12,19 +12,18 @@ Environment: Windows 11, Node 24.19.0, npm 11.9.0 for installation, 2027-01-01.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Lint, typecheck, build, documentation | PASS | Run as separate commands |
+| `npm run check` | PASS | Lint, typecheck, tests, build and documentation |
 | Web tests | PASS | 20 of 20 |
 | Contracts and core tests | PASS | 7 of 7 and 2 of 2 |
-| Runner tests | 25 PASS, 1 FAIL | The failing test needs port 4319, held by a running development server |
-| `npm run check` | FAIL | Stops at that runner test; rerun with port 4319 free |
+| Runner tests | PASS | 26 of 26, with ports 4319 and 4320 free |
 | Edge 159.0.4402.78, headless | PASS | Scenarios below, against the built runner |
 | Chrome and Firefox | NOT RUN | Not installed on this computer |
 | Linux and remote CI | NOT RUN | Nothing was pushed |
-| `npm audit` | FAIL | 13 existing findings: 10 moderate, 1 high, 2 critical |
+| `npm audit` | PASS | 0 findings after updating 13 that predated this work |
 
 The browser run covered a wrong code, a lowercase code, refresh, reload, pairing again,
-disconnect, runner restart and a stopped runner. Port 5173 was occupied, so the test
-browser mapped it to a second Vite server; the page Origin was still
+disconnect, runner restart and a stopped runner. Port 5173 was first occupied, so the test
+browser mapped it to another Vite server; the page Origin was still
 `http://127.0.0.1:5173`. The health port was 4331 for the same reason.
 
 ## Decisions made during implementation
@@ -39,4 +38,4 @@ browser mapped it to a second Vite server; the page Origin was still
 
 Reloading the page or restarting the runner requires a new code. The page does not
 poll, so it shows when it last checked. `npm run preview` uses another origin and cannot
-pair. The audit findings predate this work and need a separate dependency update.
+pair.
