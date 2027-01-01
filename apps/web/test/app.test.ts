@@ -27,7 +27,7 @@ test('guild hall page shows the exact foundation status from core and the empty 
     'Your guild hall is empty. No members have joined and no quests are running.',
   ));
   assert.equal(document.querySelector('.stage')?.textContent, 'Stage 01');
-  assert.match(document.body.textContent ?? '', /cannot connect to the Local Runner yet/);
+  assert.equal(document.querySelector('.notice h2')?.textContent, 'Not connected to a runner');
   dom.window.close();
 });
 
@@ -60,7 +60,8 @@ test('guild hall page offers no quest or member controls and invents no progress
   const dom = renderApp();
   const document = dom.window.document;
   assert.equal(
-    document.querySelectorAll('button, input, select, textarea, form, progress, meter, [role="button"]').length,
+    [...document.querySelectorAll('button, input, select, textarea, form, progress, meter, [role="button"]')]
+      .filter((control) => !control.closest('.notice')).length,
     0,
   );
   assert.doesNotMatch(document.body.textContent ?? '', /\b(XP|level|experience points|reward)/i);
@@ -105,7 +106,10 @@ test('theme colours meet WCAG AA contrast', async () => {
     ['link', 'hall', 4.5],
     ['link-hover', 'hall', 4.5],
     ['ink', 'parchment', 4.5],
+    ['parchment', 'ink', 4.5],
+    ['ink', 'field', 4.5],
     ['focus', 'hall', 3],
+    ['ink', 'parchment', 3],
   ];
   for (const [front, back, minimum] of pairs) {
     const ratio = contrast(colour(front), colour(back));

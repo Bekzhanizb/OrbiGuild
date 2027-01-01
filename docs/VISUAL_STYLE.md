@@ -20,11 +20,12 @@ The values live as custom properties in `apps/web/src/styles.css`.
 | `--focus` | `#ffdf7c` | Focus ring | 14.57:1 on hall |
 | `--parchment` | `#e6cf9f` | Notice background | |
 | `--parchment-edge` | `#b98b5b` | Notice border, decorative | |
-| `--ink` | `#2a1910` | Text on parchment | 11.08:1 on parchment |
+| `--ink` | `#2a1910` | Text, buttons and focus ring on parchment | 11.08:1 on parchment |
+| `--field` | `#fbf3df` | Text field background | |
 
 Text needs at least 4.5:1 and the focus ring at least 3:1 (WCAG AA). The web tests
-compute these ratios. Links and focusable controls currently sit on the hall
-background only; a control on parchment needs its own link and focus colors first.
+compute these ratios. Controls on parchment use ink for borders, filled buttons and the
+focus ring. Links sit on the hall background only; parchment needs its own link color.
 Never place text over the scene.
 
 ## Scene palette

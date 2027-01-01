@@ -1,10 +1,13 @@
 import { createFoundationStatus, describeFoundationStatus } from '@orbiguild/core';
+import { ConnectionPanel } from './ConnectionPanel.js';
 import { GuildHall } from './GuildHall.js';
+import { createRunnerClient, type RunnerClient } from './runner-client.js';
 
 const statusLabel = describeFoundationStatus(createFoundationStatus());
 const stateStart = statusLabel.indexOf('/ ') + 1;
+const localRunner = createRunnerClient();
 
-export function App() {
+export function App({ client = localRunner }: { client?: RunnerClient }) {
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
@@ -31,14 +34,7 @@ export function App() {
             Read the project documentation <span aria-hidden="true">↗</span>
           </a>
         </div>
-        <section className="notice" aria-labelledby="connection-heading">
-          <h2 id="connection-heading">Not connected to a runner</h2>
-          <p>
-            This web page cannot connect to the Local Runner yet. The runner is a
-            separate program with its own health check.
-          </p>
-          <p>No account, API key or database setup is needed.</p>
-        </section>
+        <ConnectionPanel client={client} />
       </main>
       <footer>OrbiGuild · Open source · Local execution planned</footer>
     </>

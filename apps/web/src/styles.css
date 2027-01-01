@@ -18,6 +18,7 @@
   --parchment: #e6cf9f;
   --parchment-edge: #b98b5b;
   --ink: #2a1910;
+  --field: #fbf3df;
   --pixel: 2px;
   --gutter: clamp(1rem, 5vw, 4rem);
   --heading: "Pixelify Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -100,6 +101,17 @@ h2 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 0.75rem; }
   );
 }
 .notice p + p { margin-top: 0.75rem; }
+.notice :focus-visible { outline-color: var(--ink); outline-offset: 3px; }
+.notice h2:focus { outline: none; }
+.notice label { display: block; margin: 0.75rem 0 0.25rem; font-weight: 600; }
+.notice input, .notice button { min-height: 2.75rem; border: 2px solid var(--ink); border-radius: 0; font: inherit; }
+.notice input { width: 100%; padding: 0.5rem 0.75rem; color: var(--ink); background: var(--field); text-transform: uppercase; }
+.notice input::placeholder { color: var(--ink); opacity: 0.75; }
+.notice button { padding: 0.5rem 1.25rem; font-weight: 600; color: var(--parchment); background: var(--ink); cursor: pointer; }
+.notice button.secondary { color: var(--ink); background: transparent; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+.notice .message { margin-top: 1rem; font-weight: 600; }
+.notice .message:empty { margin: 0; }
 
 footer { max-width: 80rem; margin: auto; padding: 1.5rem var(--gutter); border-top: 2px solid var(--timber); color: var(--text-soft); font-size: 0.875rem; }
 
