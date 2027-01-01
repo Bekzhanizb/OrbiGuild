@@ -1,7 +1,7 @@
 # Examples
 
-No executable agent definitions are provided in stage 00. The web screen and
-runner health endpoint are the only available behavior; see the
+No executable agent definitions are provided. Members and quests can be written in the
+web page but cannot run; see the
 [getting started guide](../README.md#get-started).
 
 Future examples must validate against implemented contracts, declare permissions

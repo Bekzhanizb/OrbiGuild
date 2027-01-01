@@ -1,6 +1,7 @@
 # ADR 0002: Local pairing and read-only status
 
 Status: accepted by the maintainer on 2027-01-01; implemented in stage 01B.
+[ADR 0003](0003-local-definitions.md) extends its scope and protocol version.
 
 Date: 2027-01-01.
 

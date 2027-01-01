@@ -14,6 +14,11 @@ export default [
     languageOptions: { globals: globals.node },
   },
   {
+    // SQLite stays behind one package: node:sqlite is still a release candidate in Node 24.
+    files: ['apps/runner/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', 'sqlite', 'node:sqlite'] },
+  },
+  {
     files: ['apps/web/src/**/*.{ts,tsx}', 'packages/{contracts,core}/src/**/*.ts'],
     languageOptions: {
       globals: {
@@ -24,7 +29,7 @@ export default [
     rules: {
       'no-restricted-imports': ['error', {
         paths: nodeModules,
-        patterns: ['node:*', '@orbiguild/runner', '@orbiguild/runner/*'],
+        patterns: ['node:*', '@orbiguild/runner', '@orbiguild/runner/*', '@orbiguild/storage', '@orbiguild/storage/*'],
       }],
       'no-restricted-globals': ['error', 'process', 'Buffer', 'require', '__dirname', '__filename'],
     },

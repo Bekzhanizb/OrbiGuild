@@ -8,10 +8,10 @@ import { createRunnerClient } from '../src/runner-client.js';
 const TOKEN = 'T'.repeat(43);
 const CODE = 'ABCDEFGHJK';
 const inOneHour = () => new Date(Date.now() + 3_600_000).toISOString();
-const grant = (expiresAt = inOneHour()) => ({ protocolVersion: 1, token: TOKEN, scope: 'status:read', expiresAt });
+const grant = (expiresAt = inOneHour()) => ({ protocolVersion: 2, token: TOKEN, scopes: ['status:read', 'definitions:write'], expiresAt });
 const status = () => ({
-  protocolVersion: 1,
-  scope: 'status:read',
+  protocolVersion: 2,
+  scopes: ['status:read', 'definitions:write'],
   expiresAt: inOneHour(),
   runner: { stage: 'foundation', state: 'idle', connectedAgents: 0 },
 });
@@ -36,10 +36,10 @@ function stubFetch(handlers: Record<string, Handler>) {
 }
 
 test('client normalizes a typed code and sends no ambient credentials', async () => {
-  const { calls, fetchImpl } = stubFetch({ 'POST /v1/pairing': () => json(grant(), 201) });
+  const { calls, fetchImpl } = stubFetch({ 'POST /v2/pairing': () => json(grant(), 201) });
   const result = await createRunnerClient(fetchImpl).pair(' abcde-fghjk ');
   assert.ok(result.ok);
-  assert.deepEqual(JSON.parse(String(calls[0]?.init.body)), { protocolVersion: 1, code: CODE });
+  assert.deepEqual(JSON.parse(String(calls[0]?.init.body)), { protocolVersion: 2, code: CODE });
   assert.equal(calls[0]?.init.credentials, 'omit');
   assert.equal(new Headers(calls[0]?.init.headers).get('content-type'), 'application/json');
 });
@@ -53,7 +53,7 @@ test('client refuses an impossible code without contacting the runner', async ()
 });
 
 test('client rejects responses outside the contract and maps known failures', async () => {
-  const read = (handler: Handler) => createRunnerClient(stubFetch({ 'GET /v1/status': handler }).fetchImpl).status(TOKEN);
+  const read = (handler: Handler) => createRunnerClient(stubFetch({ 'GET /v2/status': handler }).fetchImpl).status(TOKEN);
   assert.ok((await read(() => json(status()))).ok);
   const invalid = { ok: false, reason: 'invalid_response' };
   assert.deepEqual(await read(() => json({ ...status(), extra: true })), invalid);
@@ -62,6 +62,52 @@ test('client rejects responses outside the contract and maps known failures', as
   assert.deepEqual(await read(() => json({ error: 'made_up' }, 401)), invalid);
   assert.deepEqual(await read(() => json({ error: 'unauthorized' }, 401)), { ok: false, reason: 'unauthorized' });
   assert.deepEqual(await read(() => { throw new TypeError('Failed to fetch'); }), { ok: false, reason: 'unreachable' });
+});
+
+const ID = '0b9f6c1e-7d52-4c0a-9a3e-2f1d5b8c7e60';
+const member = { id: ID, name: 'Ada', class: 'smith' as const, instructions: '', createdAt: inOneHour(), updatedAt: inOneHour() };
+const quest = { id: ID, title: 'Map', goal: 'Draw it', assigneeId: null, state: 'draft', createdAt: inOneHour(), updatedAt: inOneHour() };
+const memberInput = { name: 'Ada', class: 'smith' as const, instructions: '' };
+const questInput = { title: 'Map', goal: 'Draw it', assigneeId: null };
+
+test('definition methods use their own routes, the bearer token and no ambient credentials', async () => {
+  const guild = { protocolVersion: 2, members: [member], quests: [quest] };
+  const { calls, fetchImpl } = stubFetch({
+    'GET /v2/guild': () => json(guild),
+    [`PUT /v2/members/${ID}`]: () => json(member),
+    [`PUT /v2/quests/${ID}`]: () => json(quest),
+    [`DELETE /v2/members/${ID}`]: empty,
+    [`DELETE /v2/quests/${ID}`]: empty,
+  });
+  const client = createRunnerClient(fetchImpl);
+  assert.deepEqual(await client.guild(TOKEN), { ok: true, value: guild });
+  assert.deepEqual(await client.saveMember(TOKEN, ID, memberInput), { ok: true, value: member });
+  assert.deepEqual(await client.saveQuest(TOKEN, ID, questInput), { ok: true, value: quest });
+  assert.deepEqual(await client.deleteMember(TOKEN, ID), { ok: true, value: null });
+  assert.deepEqual(await client.deleteQuest(TOKEN, ID), { ok: true, value: null });
+  assert.equal(calls.length, 5);
+  for (const { route, init } of calls) {
+    assert.equal(init.credentials, 'omit');
+    const headers = new Headers(init.headers);
+    assert.equal(headers.get('authorization'), `Bearer ${TOKEN}`);
+    assert.equal(headers.get('content-type'), route.startsWith('PUT') ? 'application/json' : null);
+  }
+  assert.deepEqual(JSON.parse(String(calls[1]?.init.body)), memberInput);
+  assert.deepEqual(JSON.parse(String(calls[2]?.init.body)), questInput);
+});
+
+test('client rejects records outside the contract and maps definition failures', async () => {
+  const save = (handler: Handler) => createRunnerClient(stubFetch({ [`PUT /v2/quests/${ID}`]: handler }).fetchImpl)
+    .saveQuest(TOKEN, ID, questInput);
+  const failure = (reason: string) => ({ ok: false, reason });
+  assert.deepEqual(await save(() => json({ ...quest, state: 'running' })), failure('invalid_response'));
+  assert.deepEqual(await save(() => json({ quest })), failure('invalid_response'));
+  assert.deepEqual(await save(empty), failure('invalid_response'));
+  assert.deepEqual(await save(() => json({ error: 'limit_reached' }, 409)), failure('limit_reached'));
+  assert.deepEqual(await save(() => json({ error: 'unknown_member' }, 409)), failure('unknown_member'));
+  assert.deepEqual(await save(() => json({ error: 'storage_failed' }, 500)), failure('storage_failed'));
+  assert.deepEqual(await save(() => json({ error: 'storage_failed' }, 409)), failure('invalid_response'));
+  assert.deepEqual(await save(() => json({ error: 'unauthorized' }, 401)), failure('unauthorized'));
 });
 
 // React DOM looks for a window when it is first imported, so the globals come first.
@@ -111,9 +157,10 @@ async function submitCode() {
 }
 
 const working = (): Record<string, Handler> => ({
-  'POST /v1/pairing': () => json(grant(), 201),
-  'GET /v1/status': () => json(status()),
-  'DELETE /v1/session': empty,
+  'POST /v2/pairing': () => json(grant(), 201),
+  'GET /v2/status': () => json(status()),
+  'GET /v2/guild': () => json({ protocolVersion: 2, members: [], quests: [] }),
+  'DELETE /v2/session': empty,
 });
 
 function assertUnpaired() {
@@ -137,7 +184,7 @@ test('pairing shows the checked runner without claiming agents', async () => {
 });
 
 test('a refused code and an absent runner are explained', async () => {
-  await render({ 'POST /v1/pairing': () => json({ error: 'pairing_failed' }, 401) });
+  await render({ 'POST /v2/pairing': () => json({ error: 'pairing_failed' }, 401) });
   await submitCode();
   assertUnpaired();
   assert.match(announced(), /code did not work/);
@@ -158,7 +205,7 @@ test('refresh stops claiming a connection when the runner is gone or ended the s
     await render(handlers);
     await submitCode();
     assert.match(text(), /Runner paired/);
-    handlers['GET /v1/status'] = failure;
+    handlers['GET /v2/status'] = failure;
     await click('Refresh');
     assertUnpaired();
     assert.notEqual(announced(), '');
@@ -170,8 +217,8 @@ test('an expired session stops being shown as paired', async () => {
   const expiresAt = new Date(Date.now() + 200).toISOString();
   await render({
     ...working(),
-    'POST /v1/pairing': () => json(grant(expiresAt), 201),
-    'GET /v1/status': () => json({ ...status(), expiresAt }),
+    'POST /v2/pairing': () => json(grant(expiresAt), 201),
+    'GET /v2/status': () => json({ ...status(), expiresAt }),
   });
   await submitCode();
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); });
@@ -181,7 +228,7 @@ test('an expired session stops being shown as paired', async () => {
 
 test('cancel aborts a pending request and returns to the form', async () => {
   const { calls } = await render({
-    'POST /v1/pairing': (init) => new Promise((_resolve, reject) => {
+    'POST /v2/pairing': (init) => new Promise((_resolve, reject) => {
       init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
     }),
   });
@@ -197,13 +244,13 @@ test('a grant that arrives after cancel is revoked and never shown', async () =>
   let answer: (response: Response) => void = () => undefined;
   const { calls } = await render({
     ...working(),
-    'POST /v1/pairing': () => new Promise((resolve) => { answer = resolve; }),
+    'POST /v2/pairing': () => new Promise((resolve) => { answer = resolve; }),
   });
   await submitCode();
   await click('Cancel');
   await act(async () => { answer(json(grant(), 201)); });
   assertUnpaired();
-  assert.equal(calls.at(-1)?.route, 'DELETE /v1/session');
+  assert.equal(calls.at(-1)?.route, 'DELETE /v2/session');
 });
 
 test('disconnect returns to the form even if the runner is unreachable', async () => {
@@ -212,11 +259,11 @@ test('disconnect returns to the form even if the runner is unreachable', async (
   await submitCode();
   await click('Disconnect');
   assertUnpaired();
-  assert.equal(calls.at(-1)?.route, 'DELETE /v1/session');
+  assert.equal(calls.at(-1)?.route, 'DELETE /v2/session');
   assert.match(announced(), /Disconnected/);
 
   await submitCode();
-  delete handlers['DELETE /v1/session'];
+  delete handlers['DELETE /v2/session'];
   await click('Disconnect');
   assertUnpaired();
   assert.match(announced(), /could not confirm/);
@@ -231,4 +278,109 @@ test('token never reaches the DOM or web storage', async () => {
   assert.equal(dom.window.sessionStorage.length, 0);
   assert.equal(dom.window.document.cookie, '');
   assert.ok(!dom.window.location.href.includes(TOKEN));
+});
+
+// A stand-in for any component that saves through the session.
+async function renderSaver(handlers: Record<string, Handler>) {
+  const stub = stubFetch(handlers);
+  const client = createRunnerClient(stub.fetchImpl);
+  const { createRoot } = await import('react-dom/client');
+  const { ConnectionPanel } = await import('../src/ConnectionPanel.js');
+  const { useRunnerSession } = await import('../src/session.js');
+  const reasons: string[] = [];
+  const exposed: unknown[] = [];
+  function Saver() {
+    const session = useRunnerSession(client);
+    exposed.push(session);
+    const save = async () => {
+      const result = await session.call((token) => client.saveMember(token, ID, memberInput));
+      reasons.push(result.ok ? 'saved' : result.reason);
+    };
+    return createElement('div', null,
+      createElement(ConnectionPanel, { session }),
+      createElement('button', { type: 'button', onClick: () => void save() }, 'Save'));
+  }
+  root = createRoot(dom.window.document.getElementById('root') as HTMLElement);
+  await act(async () => root.render(createElement(Saver)));
+  return { ...stub, reasons, exposed };
+}
+const SAVE = `PUT /v2/members/${ID}`;
+
+test('a save that finds the session or the runner gone returns the page to the pairing form', async () => {
+  const failures: [Handler, string][] = [
+    [() => json({ error: 'unauthorized' }, 401), 'unauthorized'],
+    [() => { throw new TypeError('Failed to fetch'); }, 'unreachable'],
+  ];
+  for (const [failure, reason] of failures) {
+    const { reasons } = await renderSaver({ ...working(), [SAVE]: failure });
+    await submitCode();
+    assert.match(text(), /Runner paired/);
+    await click('Save');
+    assertUnpaired();
+    assert.notEqual(announced(), '');
+    assert.deepEqual(reasons, [reason]);
+    await act(async () => root.unmount());
+  }
+});
+
+test('other save failures keep the pairing', async () => {
+  const handlers = working();
+  const { reasons } = await renderSaver(handlers);
+  await submitCode();
+  for (const [error, code] of [['storage_failed', 500], ['limit_reached', 409], ['unknown_member', 409]] as const) {
+    handlers[SAVE] = () => json({ error }, code);
+    await click('Save');
+    assert.equal(reasons.at(-1), error);
+    assert.match(text(), /Runner paired/);
+  }
+});
+
+test('a call without a pairing contacts nothing', async () => {
+  const { calls, reasons } = await renderSaver(working());
+  await click('Save');
+  assert.equal(calls.length, 0);
+  assert.deepEqual(reasons, ['unauthorized']);
+});
+
+test('a late failure from an earlier pairing does not end the new one', async () => {
+  let answer: (response: Response) => void = () => undefined;
+  let granted = 0;
+  const { reasons } = await renderSaver({
+    ...working(),
+    'POST /v2/pairing': () => json({ ...grant(), token: String(granted += 1).repeat(43) }, 201),
+    [SAVE]: () => new Promise((resolve) => { answer = resolve; }),
+  });
+  await submitCode();
+  await click('Save');
+  await click('Disconnect');
+  await submitCode();
+  await act(async () => { answer(json({ error: 'unauthorized' }, 401)); });
+  assert.deepEqual(reasons, ['unauthorized']);
+  assert.match(text(), /Runner paired/);
+});
+
+test('the session object never contains the token', async () => {
+  const { exposed } = await renderSaver(working());
+  await submitCode();
+  assert.match(text(), /Runner paired/);
+  assert.ok(!JSON.stringify(exposed).includes(TOKEN));
+});
+
+test('losing the pairing does not take focus from text being written elsewhere', async () => {
+  const handlers = working();
+  await render(handlers);
+  await submitCode();
+  const document = dom.window.document;
+  const field = document.body.appendChild(document.createElement('textarea'));
+  field.focus();
+  handlers['GET /v2/status'] = () => json({ error: 'unauthorized' }, 401);
+  await click('Refresh');
+  assertUnpaired();
+  assert.equal(document.activeElement, field);
+});
+
+test('the paired panel says what pairing allows', async () => {
+  await render(working());
+  await submitCode();
+  assert.match(text(), /This page can read status and edit members and quests\. It cannot run them\./);
 });

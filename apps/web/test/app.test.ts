@@ -13,7 +13,7 @@ function renderApp() {
   return new JSDOM(renderToStaticMarkup(createElement(App)));
 }
 
-test('guild hall page shows the exact foundation status from core and the empty hall text', () => {
+test('guild hall page shows the exact foundation status from core and the quiet hall text', () => {
   const dom = renderApp();
   const document = dom.window.document;
   assert.equal(document.querySelectorAll('h1').length, 1);
@@ -24,9 +24,9 @@ test('guild hall page shows the exact foundation status from core and the empty 
   );
   const paragraphs = [...document.querySelectorAll('main p')].map((p) => p.textContent);
   assert.ok(paragraphs.includes(
-    'Your guild hall is empty. No members have joined and no quests are running.',
+    'Your guild hall is quiet. No agents are connected and no quests are running.',
   ));
-  assert.equal(document.querySelector('.stage')?.textContent, 'Stage 01');
+  assert.equal(document.querySelector('.stage')?.textContent, 'Stage 02');
   assert.equal(document.querySelector('.notice h2')?.textContent, 'Not connected to a runner');
   dom.window.close();
 });
@@ -56,14 +56,15 @@ test('guild hall scene is decorative and hidden from assistive technology', () =
   dom.window.close();
 });
 
-test('guild hall page offers no quest or member controls and invents no progress', () => {
+test('unpaired guild hall page offers no quest or member controls and invents no progress', () => {
   const dom = renderApp();
   const document = dom.window.document;
   assert.equal(
     [...document.querySelectorAll('button, input, select, textarea, form, progress, meter, [role="button"]')]
-      .filter((control) => !control.closest('.notice')).length,
+      .filter((control) => !control.closest('[aria-labelledby="connection-heading"]')).length,
     0,
   );
+  assert.match(document.querySelector('.records')?.textContent ?? '', /Pair with the runner to open your guild records\./);
   assert.doesNotMatch(document.body.textContent ?? '', /\b(XP|level|experience points|reward)/i);
   dom.window.close();
 });
@@ -108,6 +109,8 @@ test('theme colours meet WCAG AA contrast', async () => {
     ['ink', 'parchment', 4.5],
     ['parchment', 'ink', 4.5],
     ['ink', 'field', 4.5],
+    ['error', 'parchment', 4.5],
+    ['error', 'field', 4.5],
     ['focus', 'hall', 3],
     ['ink', 'parchment', 3],
   ];

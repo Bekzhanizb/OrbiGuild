@@ -14,14 +14,14 @@ or automatic promotion between stages are implied. The approved
 
 Stage 00 ends here. There is no agent, database, provider or browser pairing.
 
-## 01 — Secure local connection
+## 01 — Secure local connection (complete)
 
 Specify a versioned local-only authenticated handshake with a tiny status surface.
 Threat-model Host/Origin checks, CSRF, DNS rebinding, token handling, workspace
 scoping, cancellation of pairing and browser behavior. Keep health separate from
 capability grants. Add tests before any privileged route exists.
 
-## 02 — Local definitions and persistence
+## 02 — Local definitions and persistence (implemented for review)
 
 Introduce a small storage package for SQLite definitions and migrations, with
 round-trip and failure tests. No provider execution or cloud synchronization is

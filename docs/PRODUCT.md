@@ -12,23 +12,23 @@ cloud persistence will never imply hosted execution.
 The only product screen is an accessible React/Vite shell saying
 **Foundation / No connected agents**. A separate Node runner offers a constrained,
 read-only loopback health endpoint. In stage 00 the browser did not connect to it;
-stage 01 adds the guild hall page and paired status reading. Shared
+stage 01 added the guild hall page and paired status reading, and stage 02 adds locally
+saved members and draft quests. Shared
 contracts validate real health responses; pure core functions provide the initial
 status. CI, contributor guidance and security decisions make this reviewable.
 
-No accounts, API keys or database setup are required. There are no agents,
-executions, provider calls, file operations, Git changes or storage operations
-available through the product. A running runner health check is not evidence of
+No accounts, API keys or database setup are required. There are no connected agents,
+executions, provider calls, file operations or Git changes available through the product. A running runner health check is not evidence of
 any AI activity.
 
 ## Future capabilities
 
-- Define agents and tasks with explicit provider capabilities.
+- Give agents and tasks explicit provider capabilities.
 - Review local permission prompts for filesystem, shell, network and Git actions.
 - Start and cancel bounded runs, inspect redacted logs and approval requests.
 - Render validated real events in a deterministic PixiJS office. The office is a
   read-only projector and cannot initiate execution.
-- Persist locally in SQLite without setup; optionally use a user-owned Supabase
+- Optionally use a user-owned Supabase
   project with end-user Auth and RLS for approved metadata and summaries.
 - Pair a hosted UI through a secure outbound transport after a separate design
   and verification step.

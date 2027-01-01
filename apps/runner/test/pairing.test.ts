@@ -28,10 +28,10 @@ function grantFor({ pairing, current }: ReturnType<typeof setup>) {
   return grant;
 }
 
-test('a correct code grants one status-only session and cannot be reused', () => {
+test('a correct code grants one session and cannot be reused', () => {
   const context = setup();
   const code = context.current();
-  assert.equal(PairingRequestSchema.safeParse({ protocolVersion: 1, code }).success, true);
+  assert.equal(PairingRequestSchema.safeParse({ protocolVersion: 2, code }).success, true);
   const grant = grantFor(context);
   assert.deepEqual(PairingGrantSchema.parse(grant), grant);
   assert.equal(grant.expiresAt, '2027-01-01T13:00:00.000Z');
