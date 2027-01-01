@@ -19,6 +19,7 @@
   --parchment-edge: #b98b5b;
   --ink: #2a1910;
   --field: #fbf3df;
+  --error: #762228;
   --pixel: 2px;
   --gutter: clamp(1rem, 5vw, 4rem);
   --heading: "Pixelify Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -78,15 +79,15 @@ main {
   margin: auto;
   padding: 2rem var(--gutter) 4rem;
 }
-h1, h2 { font-family: var(--heading); font-weight: 600; text-wrap: balance; }
+h1, h2, h3 { font-family: var(--heading); font-weight: 600; text-wrap: balance; }
 h1 { font-size: 1.75rem; line-height: 1.15; margin: 0 0 1rem; }
 h1 span { display: inline-block; }
-h2 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 0.75rem; }
+h2, h3 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 0.75rem; }
 .status p { max-width: 52ch; color: var(--text-soft); }
 .status .lead { margin-bottom: 0.75rem; font-size: 1.2rem; line-height: 1.5; color: var(--text); }
 .project-link { display: inline-block; margin-top: 1.25rem; font-weight: 600; }
 
-/* A parchment notice with corners cut in whole art pixels. */
+/* A parchment panel with corners cut in whole art pixels. */
 .notice {
   --step: calc(2 * var(--pixel));
   align-self: start;
@@ -102,10 +103,12 @@ h2 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 0.75rem; }
 }
 .notice p + p { margin-top: 0.75rem; }
 .notice :focus-visible { outline-color: var(--ink); outline-offset: 3px; }
-.notice h2:focus { outline: none; }
-.notice label { display: block; margin: 0.75rem 0 0.25rem; font-weight: 600; }
-.notice input, .notice button { min-height: 2.75rem; border: 2px solid var(--ink); border-radius: 0; font: inherit; }
-.notice input { width: 100%; padding: 0.5rem 0.75rem; color: var(--ink); background: var(--field); text-transform: uppercase; }
+.notice h2:focus, .record-panel h3:focus, .record-panel h4:focus, .records h2:focus { outline: none; }
+.notice label, .notice legend { display: block; margin: 0.75rem 0 0.25rem; padding: 0; font-weight: 600; }
+.notice :is(input:not([type="radio"]), textarea, select), .notice button, .records > button { min-height: 2.75rem; border: 2px solid var(--ink); border-radius: 0; font: inherit; }
+.notice :is(input:not([type="radio"]), textarea, select) { display: block; width: 100%; padding: 0.5rem 0.75rem; color: var(--ink); background: var(--field); color-scheme: light; }
+.notice textarea { resize: vertical; }
+.notice #pairing-code { text-transform: uppercase; }
 .notice input::placeholder { color: var(--ink); opacity: 0.75; }
 .notice button { padding: 0.5rem 1.25rem; font-weight: 600; color: var(--parchment); background: var(--ink); cursor: pointer; }
 .notice button.secondary { color: var(--ink); background: transparent; }
@@ -113,15 +116,55 @@ h2 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 0.75rem; }
 .notice .message { margin-top: 1rem; font-weight: 600; }
 .notice .message:empty { margin: 0; }
 
+/* Saved members and quests. */
+.records { min-width: 0; }
+.records-state { color: var(--text-soft); }
+.records-state:not(:empty) ~ .panels { margin-top: 1.25rem; }
+.records > button { margin-top: 1rem; padding: 0.5rem 1.25rem; font-weight: 600; color: var(--text); background: transparent; border-color: var(--text); cursor: pointer; }
+.panels { display: grid; gap: 1.5rem; }
+.record-panel { min-width: 0; }
+.panel-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.75rem; }
+.panel-title h3 { margin: 0; }
+.record-panel .message { margin: 0.75rem 0; }
+.record-panel .message:empty { margin: 0; }
+.record-panel h4 { margin: 0; font-size: 1.125rem; line-height: 1.35; overflow-wrap: anywhere; }
+.record-form:not(:last-child) { padding-bottom: 1.5rem; }
+.record-form > p { margin-top: 0.25rem; }
+.field { min-width: 0; margin: 0; padding: 0; border: 0; }
+.field + .field { margin-top: 0.75rem; }
+.field .hint { margin-top: 0.25rem; font-size: 0.875rem; }
+.field .error { margin-top: 0.25rem; font-weight: 600; color: var(--error); }
+.notice .field [aria-invalid="true"] { border-color: var(--error); }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.5rem; }
+.notice .choices label { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; margin: 0; padding: 0.25rem 0.75rem; border: 2px solid var(--parchment-edge); background: var(--field); font-weight: 400; cursor: pointer; }
+.notice .choices label:has(:checked) { border-color: var(--ink); font-weight: 600; }
+.choices input { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--ink); color-scheme: light; }
+.notice button[aria-disabled="true"] { opacity: 0.6; cursor: default; }
+
+.records-list { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.records-list li { min-width: 0; padding: 1rem; background: var(--field); border: 2px solid var(--parchment-edge); }
+.records-list .tag { width: fit-content; margin-top: 0.375rem; padding: 0 0.5rem; font-size: 0.875rem; background: var(--parchment); }
+.record-text { margin-top: 0.5rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.shortened { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; }
+.records-list .assignee { margin-top: 0.5rem; font-weight: 600; overflow-wrap: anywhere; }
+.records-list .actions { margin-top: 0.75rem; }
+.notice .records-list .actions button.secondary { padding-inline: 1rem; }
+.notice .text-button { padding: 0; border: 0; color: var(--ink); background: none; text-decoration: underline; text-underline-offset: 0.2em; }
+.confirm { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 2px solid var(--parchment-edge); overflow-wrap: anywhere; }
+
 footer { max-width: 80rem; margin: auto; padding: 1.5rem var(--gutter); border-top: 2px solid var(--timber); color: var(--text-soft); font-size: 0.875rem; }
 
 @media (min-width: 48rem) {
   main { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 3rem; }
+  .records { grid-column: 1 / -1; }
   h1 { font-size: 2rem; }
 }
 @media (min-width: 64rem) {
   :root { --pixel: 3px; }
   h1 { font-size: 3rem; }
+  .panels { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+  /* An unsaved quest stays in place when the roster leaves with the pairing. */
+  .quest-panel { grid-column: 2; }
 }
 @media (min-width: 120.0625rem) {
   :root { --pixel: 4px; }
