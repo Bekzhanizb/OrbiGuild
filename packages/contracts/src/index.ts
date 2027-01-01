@@ -1,11 +1,8 @@
 import { z } from 'zod';
+import { RunnerStatusSchema } from './runner-status.js';
 
-// Stage 00 deliberately cannot represent a connected agent or execution.
-export const RunnerStatusSchema = z.strictObject({
-  stage: z.literal('foundation'),
-  state: z.literal('idle'),
-  connectedAgents: z.literal(0),
-});
+export * from './local-api.js';
+export * from './runner-status.js';
 
 export const RunnerHealthSchema = z.strictObject({
   service: z.literal('orbiguild-runner'),
@@ -18,6 +15,5 @@ export const HealthErrorSchema = z.strictObject({
   error: z.enum(['bad_request', 'forbidden', 'not_found', 'method_not_allowed']),
 });
 
-export type RunnerStatus = z.infer<typeof RunnerStatusSchema>;
 export type RunnerHealth = z.infer<typeof RunnerHealthSchema>;
 export type HealthError = z.infer<typeof HealthErrorSchema>;

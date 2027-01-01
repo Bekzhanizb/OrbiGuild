@@ -9,7 +9,10 @@
     "npm": ">=11.9.0 <12"
   },
   "packageManager": "npm@11.9.0",
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "build:shared": "npm run build -w @orbiguild/contracts && npm run build -w @orbiguild/core",
     "dev": "npm run build:shared && concurrently --kill-others --names web,runner \"npm run dev -w @orbiguild/web\" \"npm run dev -w @orbiguild/runner\"",
@@ -24,10 +27,10 @@
     "@eslint/js": "10.0.1",
     "@types/node": "24.19.2",
     "concurrently": "10.0.6",
-    "eslint": "10.13.0",
+    "eslint": "10.17.0",
     "globals": "17.14.0",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.72.1"
+    "typescript-eslint": "8.79.0"
   }
 }

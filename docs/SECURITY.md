@@ -1,14 +1,14 @@
 # Security model
 
-## Stage 00 boundary
+## Current boundary
 
 The UI has no agent connection or execution action. It makes no provider or
-database requests, needs no credentials and does not fetch runner health.
+database requests. It contacts the runner only after the user submits a pairing code.
 Browser, contracts and core source cannot import Node built-ins or runner code;
 ESLint enforces this boundary. No `VITE_*` secret is needed: public build variables
 would be visible to every user.
 
-The runner exposes only read-only `GET /health`. It has no filesystem, shell, Git,
+The health listener exposes only read-only `GET /health`. The runner has no filesystem, shell, Git,
 provider, storage or arbitrary command API. The process inherits its user's OS
 permissions; it is not a sandbox. Do not run it as administrator or root.
 
@@ -31,18 +31,24 @@ response. A compromised local machine, OS user or privileged proxy remains outsi
 this boundary. Do not port-forward or reverse-proxy the runner. Developer tooling
 such as Vite is intended for local development only.
 
-## Before execution or local browser APIs
+## Paired status API
 
-Review a threat model and implement narrow authenticated APIs with explicit
-pairing/consent, strict Origin/Host policy, CSRF and DNS-rebinding protection,
-credential lifecycle, revocation and workspace scoping. Health must never grant
-capabilities. No arbitrary remote command API is allowed.
+A second listener, fixed at `127.0.0.1:4320`, accepts requests only with the Origin
+`http://127.0.0.1:5173`. The user types a one-time code from the runner terminal to get
+a token that reads status for up to 60 minutes. The page holds it in memory only and
+the runner keeps only its digest. Enter a code only when the runner printed it.
+[ADR 0002](adr/0002-local-pairing.md) lists the threats and what stays undefended.
+
+## Before execution
+
+Review a threat model and add workspace scoping and explicit consent for each new
+capability. Neither health nor a paired session may grant execution. No arbitrary remote command API is allowed.
 
 The runner alone will handle provider credentials and local tools. Add explicit
 permissions for filesystem, shell, network and Git changes, validated tool
 parameters, bounded per-task execution, cancellation, event provenance and logs
 that redact secrets. Production changes require user consent. None of these
-permission or orchestration features exists in stage 00.
+permission or orchestration features exists yet.
 
 ## Hosted transport
 
@@ -59,7 +65,7 @@ optional cloud mode, with a publishable key, end-user Auth and RLS on every expo
 table. Test read/write authorization with at least two users and unauthenticated
 access. Neither public clients nor runner may receive a secret/service-role key
 or privileged database credentials. No Supabase project is created or contacted by
-the application in stage 00.
+the application today.
 
 Only user-approved metadata, definitions and task summaries may leave the machine
 under that future design. Secrets and arbitrary code/output are excluded by
