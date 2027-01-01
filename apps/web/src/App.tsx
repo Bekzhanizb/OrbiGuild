@@ -2,12 +2,14 @@ import { createFoundationStatus, describeFoundationStatus } from '@orbiguild/cor
 import { ConnectionPanel } from './ConnectionPanel.js';
 import { GuildHall } from './GuildHall.js';
 import { createRunnerClient, type RunnerClient } from './runner-client.js';
+import { useRunnerSession } from './session.js';
 
 const statusLabel = describeFoundationStatus(createFoundationStatus());
 const stateStart = statusLabel.indexOf('/ ') + 1;
 const localRunner = createRunnerClient();
 
 export function App({ client = localRunner }: { client?: RunnerClient }) {
+  const session = useRunnerSession(client);
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
@@ -34,7 +36,7 @@ export function App({ client = localRunner }: { client?: RunnerClient }) {
             Read the project documentation <span aria-hidden="true">↗</span>
           </a>
         </div>
-        <ConnectionPanel client={client} />
+        <ConnectionPanel session={session} />
       </main>
       <footer>OrbiGuild · Open source · Local execution planned</footer>
     </>
