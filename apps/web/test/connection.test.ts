@@ -159,6 +159,7 @@ async function submitCode() {
 const working = (): Record<string, Handler> => ({
   'POST /v2/pairing': () => json(grant(), 201),
   'GET /v2/status': () => json(status()),
+  'GET /v2/guild': () => json({ protocolVersion: 2, members: [], quests: [] }),
   'DELETE /v2/session': empty,
 });
 

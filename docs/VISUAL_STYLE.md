@@ -21,12 +21,26 @@ The values live as custom properties in `apps/web/src/styles.css`.
 | `--parchment` | `#e6cf9f` | Notice background | |
 | `--parchment-edge` | `#b98b5b` | Notice border, decorative | |
 | `--ink` | `#2a1910` | Text, buttons and focus ring on parchment | 11.08:1 on parchment |
-| `--field` | `#fbf3df` | Text field background | |
+| `--field` | `#fbf3df` | Text field and saved record background | 15.25:1 under ink |
+| `--error` | `#762228` | Field errors on parchment, from the red scene ramp | 6.79:1 on parchment |
 
 Text needs at least 4.5:1 and the focus ring at least 3:1 (WCAG AA). The web tests
 compute these ratios. Controls on parchment use ink for borders, filled buttons and the
 focus ring. Links sit on the hall background only; parchment needs its own link color.
 Never place text over the scene.
+
+## Members and quests
+
+- The roster and the quest board are parchment panels. Each saved record is a lighter
+  sheet on them, with its class or draft state as a small parchment label.
+- Panels sit side by side from 64rem wide and stack below that. The quest board keeps
+  its column even when the roster is not shown.
+- Names wrap anywhere and keep the system font. Long text shows four lines and a
+  **Show all** button. User text is always plain text.
+- A form opens at the top of its panel. Errors use words as well as color, sit next to
+  their field and never clear what was typed.
+- Ask about deletion inside the record, name the record, and focus the safe choice.
+- Show counts of saved records only. Draft quests add nothing to the scene.
 
 ## Scene palette
 
@@ -75,7 +89,7 @@ cells of two by two art pixels.
   events and respect `prefers-reduced-motion`.
 - The scene is hidden from assistive technology. Page text carries all meaning.
 - Show no characters, notices on the board or other signs of work until real agents
-  and quests exist.
+  and running quests exist. Saved members and drafts do not count.
 - Keep the focus ring visible on every interactive element.
 
 ## Asset provenance
