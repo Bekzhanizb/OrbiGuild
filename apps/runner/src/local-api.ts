@@ -6,18 +6,22 @@ import {
   type LocalError,
 } from '@orbiguild/contracts';
 import { createFoundationStatus } from '@orbiguild/core';
+import type { Storage } from '@orbiguild/storage';
 import { RunnerConfigSchema } from './config.js';
+import { findDefinitionRoute } from './definitions-api.js';
 import type { createPairing } from './pairing.js';
 
 const HOST = '127.0.0.1';
 const DEFAULT_PORT = 4320;
 const ALLOWED_ORIGIN = 'http://127.0.0.1:5173';
-const MAX_BODY_BYTES = 1024;
+const MAX_PAIRING_BYTES = 1024;
+// A valid 4000-character text can take about 24 KB when its characters are escaped.
+const MAX_RECORD_BYTES = 32_768;
 
-const ROUTES = new Map([
-  ['/v1/pairing', 'POST'],
-  ['/v1/status', 'GET'],
-  ['/v1/session', 'DELETE'],
+const ROUTES = new Map<string, readonly string[]>([
+  ['/v2/pairing', ['POST']],
+  ['/v2/status', ['GET']],
+  ['/v2/session', ['DELETE']],
 ]);
 
 function send(response: ServerResponse, status: number, headers: Record<string, string>, value?: unknown) {
@@ -53,9 +57,10 @@ async function readJson(request: IncomingMessage): Promise<unknown> {
 
 export async function startLocalApi(options: {
   pairing: ReturnType<typeof createPairing>;
+  storage: Storage;
   port?: number;
 }): Promise<{ url: string; close(): Promise<void> }> {
-  const { pairing } = options;
+  const { pairing, storage } = options;
   const { port } = RunnerConfigSchema.parse({ host: HOST, port: options.port ?? DEFAULT_PORT });
   let authority = '';
 
@@ -73,10 +78,11 @@ export async function startLocalApi(options: {
     granted.Vary = 'Origin';
 
     const [path = '', ...query] = (request.url ?? '').split('?');
-    const routeMethod = ROUTES.get(path);
-    if (!routeMethod) return fail(404, 'not_found');
-    if (request.method !== routeMethod && request.method !== 'OPTIONS') {
-      return fail(405, 'method_not_allowed', { Allow: `${routeMethod}, OPTIONS` });
+    const definitions = findDefinitionRoute(storage, path);
+    const methods = definitions?.methods ?? ROUTES.get(path);
+    if (!methods) return fail(404, 'not_found');
+    if (request.method !== 'OPTIONS' && !methods.includes(request.method ?? '')) {
+      return fail(405, 'method_not_allowed', { Allow: [...methods, 'OPTIONS'].join(', ') });
     }
 
     const length = request.headers['content-length'];
@@ -85,36 +91,52 @@ export async function startLocalApi(options: {
       return fail(400, 'bad_request');
     }
 
-    if (request.method === 'POST') {
+    let payload: unknown;
+    if (request.method === 'POST' || request.method === 'PUT') {
+      const limit = request.method === 'POST' ? MAX_PAIRING_BYTES : MAX_RECORD_BYTES;
       if (countHeader(request, 'content-type') !== 1
         || request.headers['content-type']?.toLowerCase() !== 'application/json'
-        || length === undefined || !/^\d+$/.test(length) || Number(length) > MAX_BODY_BYTES) {
+        || length === undefined || !/^\d+$/.test(length) || Number(length) > limit) {
         return fail(400, 'bad_request');
       }
-      const body = PairingRequestSchema.safeParse(await readJson(request));
+      payload = await readJson(request);
+    } else if (length !== undefined && length !== '0') {
+      return fail(400, 'bad_request');
+    }
+
+    if (request.method === 'POST') {
+      const body = PairingRequestSchema.safeParse(payload);
       if (!body.success) return fail(400, 'bad_request');
       const grant = pairing.pair(body.data.code);
       return grant ? send(response, 201, granted, grant) : fail(401, 'pairing_failed');
     }
 
-    if (length !== undefined && length !== '0') return fail(400, 'bad_request');
     if (request.method === 'OPTIONS') {
       return send(response, 204, {
         ...granted,
-        'Access-Control-Allow-Methods': routeMethod,
+        'Access-Control-Allow-Methods': methods.join(', '),
         'Access-Control-Allow-Headers': 'authorization, content-type',
       });
     }
 
+    const operation = definitions?.prepare(request.method, payload);
+    if (operation === null) return fail(400, 'bad_request');
+
+    // Checked after the whole body has arrived, with nothing asynchronous before the
+    // write, so a session that ended meanwhile cannot change anything.
     const token = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.authorization ?? '')?.[1];
     const session = token === undefined ? null : pairing.authorize(token);
     if (token === undefined || !session) return fail(401, 'unauthorized');
+    if (operation) {
+      const { status, value } = operation();
+      return send(response, status, granted, value);
+    }
     if (request.method === 'DELETE') {
       return pairing.revoke(token) ? send(response, 204, granted) : fail(401, 'unauthorized');
     }
     return send(response, 200, granted, LocalStatusSchema.parse({
-      protocolVersion: 1,
-      scope: 'status:read',
+      protocolVersion: 2,
+      scopes: ['status:read', 'definitions:write'],
       expiresAt: session.expiresAt,
       runner: createFoundationStatus(),
     }));

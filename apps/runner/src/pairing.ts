@@ -51,9 +51,9 @@ export function createPairing(options: {
       session = { digest: digest(token), expiresAt };
       rotate();
       return PairingGrantSchema.parse({
-        protocolVersion: 1,
+        protocolVersion: 2,
         token,
-        scope: 'status:read',
+        scopes: ['status:read', 'definitions:write'],
         expiresAt: new Date(expiresAt).toISOString(),
       });
     },
