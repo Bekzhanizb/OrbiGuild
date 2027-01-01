@@ -1,6 +1,6 @@
 # ADR 0003: Local member and quest definitions
 
-Status: accepted by the maintainer on 2027-01-02; not yet implemented.
+Status: accepted by the maintainer on 2027-01-02; implemented in stage 02.
 
 Date: 2027-01-02.
 

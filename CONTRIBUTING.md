@@ -1,6 +1,6 @@
 # Contributing to OrbiGuild
 
-OrbiGuild is in stage 01. Start with the [README](README.md),
+OrbiGuild is in stage 02. Start with the [README](README.md),
 [product scope](docs/PRODUCT.md), [architecture](docs/ARCHITECTURE.md),
 [roadmap](docs/ROADMAP.md) and [AGENTS.md](AGENTS.md).
 

@@ -7,9 +7,10 @@ will create AI agents and observe real work in an interactive office. A separate
 controlled Local Runner will execute approved tasks on the user's own machine.
 Cloud storage will not mean cloud execution.
 
-Stage 01 shows an empty pixel-art guild hall and can pair the page with the runner to
-read its status. There is no agent connection, task execution, provider integration,
-database, account system or office simulation yet. No API key or account is needed.
+Stage 02 shows a pixel-art guild hall, pairs the page with the runner, and keeps guild
+members (agent descriptions) and draft quests (tasks) in a local SQLite file. There is no
+agent connection, task execution, provider integration, account system or office
+simulation yet. No API key or account is needed.
 The [product plan](docs/PRODUCT_PLAN.md) describes what comes next.
 
 ## Get started
@@ -31,8 +32,10 @@ Open **http://127.0.0.1:5173**. The page truthfully displays
 in use.
 
 To pair, type the `Pairing code` printed in the terminal into the page. The page can
-then read the runner status for up to 60 minutes. Reloading the page or restarting the
-runner ends the pairing.
+then read the runner status and edit members and quests for up to 60 minutes. Reloading
+the page or restarting the runner ends the pairing; saved records stay. They are plain
+text on your computer, so do not enter passwords or keys. See
+[where the data is](docs/DEVELOPMENT.md#guild-data).
 
 ```sh
 curl --fail http://127.0.0.1:4319/health
@@ -62,22 +65,26 @@ response describes only an idle process with zero connected agents:
 ```mermaid
 flowchart LR
   Web[React web shell] --> Core[Browser-safe core]
-  Core --> Contracts[Validated contracts v1]
+  Core --> Contracts[Validated contracts]
   Runner[Local Node runner] --> Core
   Runner --> Contracts
   CLI[Local HTTP client] -->|GET /health on loopback| Runner
-  Web -->|paired, read-only status| Runner
+  Web -->|paired status and definitions| Runner
+  Runner --> Storage[Storage package]
+  Storage --> File[(Local SQLite file)]
 ```
 
-The browser connection follows [ADR 0002](docs/adr/0002-local-pairing.md) and grants
-status reading only. The [architecture](docs/ARCHITECTURE.md) describes the future event
+The browser connection follows [ADR 0002](docs/adr/0002-local-pairing.md) and
+[ADR 0003](docs/adr/0003-local-definitions.md). It grants status reading and definition
+editing, never execution. The [architecture](docs/ARCHITECTURE.md) describes the future event
 flow.
 
 | Workspace | Current responsibility |
 | --- | --- |
-| `apps/web` | Guild hall page and pairing panel; no Node imports |
-| `apps/runner` | Read-only health API and the paired status API |
-| `packages/contracts` | Strict, versioned health, pairing and status schemas |
+| `apps/web` | Guild hall page, pairing, member roster and quest board; no Node imports |
+| `apps/runner` | Read-only health API and the paired local API |
+| `packages/contracts` | Strict, versioned health, pairing, member and quest schemas |
+| `packages/storage` | The SQLite file, its migrations and queries; Node only |
 | `packages/core` | Pure foundation status creation and presentation |
 
 The health API accepts only literal `127.0.0.1` or `::1` bind addresses, verifies the
@@ -88,16 +95,15 @@ Neither has a command API. See the
 
 ## Current scope and roadmap
 
-SQLite is the planned zero-configuration default for the initial useful release.
+SQLite is the default storage and needs no configuration.
 The maintainer-preferred cloud option is a user-owned Supabase project with a
 publishable key, end-user Auth and RLS. Privileged keys never belong in the browser
-or runner. Neither database is implemented or connected yet. Other SQL
-databases and providers are future work.
+or runner. Supabase, other SQL databases and providers are future work.
 
 The [product definition](docs/PRODUCT.md) and [roadmap](docs/ROADMAP.md) keep the
 foundation separate from future agent execution, permissions, durable events,
 and the read-only office renderer. The target layout is intentionally larger
-than the four packages created today.
+than the five workspaces created today.
 
 ## Contribute and report issues
 
@@ -107,7 +113,7 @@ Report vulnerabilities privately using [SECURITY.md](SECURITY.md), rather than
 posting credentials or exploit details in an issue.
 
 Public screenshots and recordings must follow the [demo policy](docs/DEMO_POLICY.md):
-show actual behavior, or visibly label fixture-based demonstrations. Stage 01 has
+show actual behavior, or visibly label fixture-based demonstrations. Stage 02 has
 no demo agents or simulated successful work.
 
 This repository has its own history. No AgentNest source, assets or history are

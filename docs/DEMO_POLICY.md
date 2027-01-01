@@ -1,8 +1,8 @@
 # Demonstration policy
 
-Show real capabilities and actual provenance. Stage 01 may show the guild
-hall page, real pairing and a real runner status. None of these demonstrates connected agents,
-AI execution, provider authorization or database activity.
+Show real capabilities and actual provenance. Stage 02 may show the guild
+hall page, real pairing, a real runner status, and saved members and draft quests. None of
+these demonstrates connected agents, AI execution or provider authorization.
 
 Any future fixture-driven office, event replay, mock agent or example task must
 carry a persistent visible **Demo / Simulated data** label. Disclose the data

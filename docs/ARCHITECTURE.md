@@ -5,24 +5,28 @@ Read the [product definition](PRODUCT.md) and
 
 ## Current foundation
 
-The npm monorepo has four workspaces. `contracts` is a browser-safe Zod schema
+The npm monorepo has five workspaces. `contracts` is a browser-safe Zod schema
 package. `core` contains pure status creation and presentation. The web shell
 imports core without Node APIs. The Node runner imports core and contracts and
-exposes read-only health. After pairing, the web page can also read status from a second
-runner listener, as specified in [ADR 0002](adr/0002-local-pairing.md).
+exposes read-only health. `storage` owns the local SQLite file and is used only by the
+runner. After pairing, the web page can read status and edit members and quests through a
+second runner listener, as specified in [ADR 0002](adr/0002-local-pairing.md) and
+[ADR 0003](adr/0003-local-definitions.md).
 
 ```mermaid
 flowchart TD
   Web[apps/web: React + Vite] --> Core[packages/core: pure status]
-  Core --> Contracts[packages/contracts: Zod schemas v1]
+  Core --> Contracts[packages/contracts: Zod schemas]
   Runner[apps/runner: Node HTTP health] --> Core
   Runner --> Contracts
   Client[Local HTTP client] -->|validated GET /health| Runner
-  Web -->|paired status on port 4320| Runner
+  Web -->|paired status and definitions on port 4320| Runner
+  Runner --> Storage[packages/storage: SQLite]
+  Storage --> Contracts
 ```
 
 Shared packages publish only to local `dist` folders; npm packages are private.
-Build order is contracts, core, runner, web. Development rebuilds shared packages
+Build order is contracts, core, storage, runner, web. Development rebuilds shared packages
 at startup. There is no generic plugin loader, database selector or orchestration
 framework. Runtime boundaries take unknown input and validate it before use.
 
@@ -39,14 +43,14 @@ OrbiGuild/
     office/              future PixiJS read-only event projector
     ui/                  future shared React primitives when consumers need them
     providers/           future adapter contract; Codex adapter later
-    storage/             future SQLite baseline and BYO Supabase repositories
+    storage/             local SQLite file; BYO Supabase repository later
   examples/              documentation now; agent definitions later
   docs/adr/              architecture decisions
   prompts/               bounded implementation briefs
   .github/               CI, dependency hygiene, issue and PR templates
 ```
 
-Only contracts and core are package workspaces today. The future packages
+Contracts, core and storage are the package workspaces today. The future packages
 will be introduced with concrete consumers, tests and build scripts. There are no
 empty packages implying that these integrations already work.
 
@@ -64,8 +68,8 @@ flowchart LR
   Browser -->|validated view models| Office[PixiJS office]
 ```
 
-The browser/runner arrow includes future events; today it carries paired status only. The runner alone will access filesystem, Git, commands and
-provider credentials. Provider adapters will expose start, cancel, event streaming
+The browser/runner arrow includes future events; today it carries paired status and
+definitions. The runner alone will access filesystem, Git, commands and provider credentials. Provider adapters will expose start, cancel, event streaming
 and approval requests; callers must check each provider's capabilities. The office
 will deterministically render validated events or visibly labelled demo events,
 and will never originate execution events.
@@ -79,8 +83,8 @@ Origin or Fetch Metadata headers. Payloads and query strings are rejected. The
 server does not grant CORS or accept arbitrary commands.
 
 This unauthenticated, read-only health surface is not a secure execution channel.
-The separate listener at `127.0.0.1:4320` has three routes: pair, read status and
-disconnect. It requires the exact page Origin, a one-time code and then a short-lived
+The separate listener at `127.0.0.1:4320` can pair, read status, disconnect, and read or
+edit members and quests. It requires the exact page Origin, a one-time code and then a short-lived
 bearer token. It grants no execution authority. Binding to loopback
 alone does not stop malicious websites or other local processes. Hosted HTTPS UI
 to HTTP localhost is deferred: browser secure-context, local-network access,
@@ -90,10 +94,13 @@ revocation, consent and workspace scoping. See the ADR for the decision gate.
 
 ## Persistence decision
 
-No driver, schema, migration, project or database exists yet.
+SQLite is the zero-configuration baseline. The runner owns the local file, and only
+`packages/storage` imports `node:sqlite`, which Node 24 calls a release candidate. Before
+changing an existing file's schema, it writes a backup and then applies every pending
+migration in one transaction. It refuses files that are damaged, foreign or newer.
+[Guild data](DEVELOPMENT.md#guild-data) gives the location.
 
-SQLite is the future zero-configuration baseline. The runner owns the local file,
-migrations and backups. The maintainer-preferred optional cloud mode is a user-owned
+No cloud project or connection exists. The maintainer-preferred optional cloud mode is a user-owned
 Supabase project, using a publishable key plus end-user Auth and RLS. A publishable
 key identifies a project and does not replace authorization. Every exposed table
 needs RLS and ownership/membership policies tested for cross-user isolation;
