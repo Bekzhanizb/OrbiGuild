@@ -5,9 +5,10 @@ Read [README.md](README.md), [PRODUCT.md](docs/PRODUCT.md),
 editing implementation code. Keep changes within the current milestone.
 
 - Keep AgentNest entirely unchanged. Do not import its source, assets or history.
-- The current milestone is stage 01: local pairing and read-only runner status, as
-  specified in [ADR 0002](docs/adr/0002-local-pairing.md). Do not implement it until
-  that ADR is accepted. Execution, providers, databases and accounts are out of scope.
+- The current milestone is stage 01 of the [product plan](docs/PRODUCT_PLAN.md): the
+  static guild look (01A), and local pairing with read-only status (01B) as accepted in
+  [ADR 0002](docs/adr/0002-local-pairing.md). Execution, providers, databases and
+  accounts are out of scope.
   Do not introduce fake activity, empty feature packages or Electron-only code.
 - Keep browser/core/contracts source free of Node APIs and credentials. Validate
   unknown data at transport and configuration boundaries with shared schemas.

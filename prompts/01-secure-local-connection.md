@@ -4,7 +4,8 @@
 > superpowers:subagent-driven-development or superpowers:executing-plans to
 > implement this plan task by task. Steps use checkbox syntax for tracking.
 
-Status: proposed, not approved. Nothing described here is implemented.
+Status: approved on 2027-01-01. This is stage 01B of the
+[product plan](../docs/PRODUCT_PLAN.md).
 
 **Goal:** Let the local web page pair with the Local Runner using a code shown in
 the runner terminal, then read a validated status, without any execution authority.

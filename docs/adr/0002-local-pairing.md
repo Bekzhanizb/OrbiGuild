@@ -1,6 +1,6 @@
 # ADR 0002: Local pairing and read-only status
 
-Status: proposed; implementation requires maintainer approval of this document.
+Status: accepted by the maintainer on 2027-01-01; not yet implemented.
 
 Date: 2027-01-01.
 

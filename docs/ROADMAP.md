@@ -1,7 +1,8 @@
 # Roadmap
 
 Milestones describe planned scope, not delivered capabilities. No delivery dates
-or automatic promotion between stages are implied.
+or automatic promotion between stages are implied. The approved
+[product plan](PRODUCT_PLAN.md) adds the guild theme and sets the current stage order.
 
 ## 00 — Foundation (this change)
 
