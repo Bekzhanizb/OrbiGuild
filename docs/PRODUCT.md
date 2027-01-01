@@ -11,7 +11,8 @@ cloud persistence will never imply hosted execution.
 
 The only product screen is an accessible React/Vite shell saying
 **Foundation / No connected agents**. A separate Node runner offers a constrained,
-read-only loopback health endpoint. The browser does not connect to it. Shared
+read-only loopback health endpoint. In stage 00 the browser did not connect to it;
+stage 01 adds the guild hall page and paired status reading. Shared
 contracts validate real health responses; pure core functions provide the initial
 status. CI, contributor guidance and security decisions make this reviewable.
 
@@ -33,7 +34,7 @@ any AI activity.
   and verification step.
 
 These are plans, not current features. Codex is a prospective first adapter;
-provider integrations and direct PostgreSQL/MySQL support are outside stage 00.
+provider integrations and direct PostgreSQL/MySQL support come later.
 
 ## Trust and demonstration
 

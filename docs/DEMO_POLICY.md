@@ -1,7 +1,7 @@
 # Demonstration policy
 
-Show real capabilities and actual provenance. Stage 00 may show the static web
-shell and a real runner health response. Neither demonstrates connected agents,
+Show real capabilities and actual provenance. Stage 01 may show the guild
+hall page, real pairing and a real runner status. None of these demonstrates connected agents,
 AI execution, provider authorization or database activity.
 
 Any future fixture-driven office, event replay, mock agent or example task must

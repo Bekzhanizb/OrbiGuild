@@ -35,7 +35,9 @@ curl --fail http://127.0.0.1:4319/health
 ```
 
 Use `curl.exe` on Windows PowerShell. A browser address bar or cross-origin fetch
-may be rejected intentionally. The UI does not poll health. Ctrl+C stops both
+may be rejected intentionally. To pair the page, enter the `Pairing code` printed by the
+runner. The code changes after each use, after five failures, or when used after 10
+minutes. The UI does not poll. Ctrl+C stops both
 processes. The runner handles SIGINT/SIGTERM and closes active connections. Port
 collisions fail instead of silently moving to a different port.
 
@@ -50,6 +52,10 @@ After `npm run build`, run the compiled runner with
 does not install a production hosting service or deploy any assets.
 
 ## Runner configuration
+
+The pairing API always uses `127.0.0.1:4320` and the page must be served from
+`http://127.0.0.1:5173`; neither is configurable. The CLI tests need ports 4319 and 4320
+free, so stop `npm run dev` before running them.
 
 Only two environment variables are read. No `.env` file, credentials or database
 configuration is required. The runner does not load dotenv files.

@@ -1,6 +1,6 @@
 # ADR 0002: Local pairing and read-only status
 
-Status: accepted by the maintainer on 2027-01-01; not yet implemented.
+Status: accepted by the maintainer on 2027-01-01; implemented in stage 01B.
 
 Date: 2027-01-01.
 
@@ -33,11 +33,9 @@ listener is unchanged and keeps rejecting all browser requests.
 The [stage 01 brief](../../prompts/01-secure-local-connection.md) defines the routes,
 check order and limits.
 
-## Threats and planned tests
+## Threats and tests
 
-The tests below are requirements for implementation; none exists yet.
-
-| Threat | Mitigation | Planned test |
+| Threat | Mitigation | Test |
 | --- | --- | --- |
 | Malicious website | Exact Origin check before any credential work | `hostile origins receive no grant` |
 | DNS rebinding | Exact Host authority, literal loopback bind | `hostile or duplicate Host is rejected` |

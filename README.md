@@ -7,10 +7,10 @@ will create AI agents and observe real work in an interactive office. A separate
 controlled Local Runner will execute approved tasks on the user's own machine.
 Cloud storage will not mean cloud execution.
 
-Stage 00 implements a small foundation: a React/Vite shell, a read-only loopback
-runner health endpoint, validated shared contracts, tests, and CI configuration.
-There is no agent connection, task execution, provider integration, database,
-authentication, pairing, or office simulation yet. No API key or account is needed.
+Stage 01 shows an empty pixel-art guild hall and can pair the page with the runner to
+read its status. There is no agent connection, task execution, provider integration,
+database, account system or office simulation yet. No API key or account is needed.
+The [product plan](docs/PRODUCT_PLAN.md) describes what comes next.
 
 ## Get started
 
@@ -27,8 +27,12 @@ npm run dev
 
 Open **http://127.0.0.1:5173**. The page truthfully displays
 **Foundation / No connected agents**. The runner listens on
-**http://127.0.0.1:4319/health**. These processes are separate; the page does not
-contact the runner. Stop both with Ctrl+C. Ports fail closed if already in use.
+**http://127.0.0.1:4319/health**. Stop both with Ctrl+C. Ports fail closed if already
+in use.
+
+To pair, type the `Pairing code` printed in the terminal into the page. The page can
+then read the runner status for up to 60 minutes. Reloading the page or restarting the
+runner ends the pairing.
 
 ```sh
 curl --fail http://127.0.0.1:4319/health
@@ -62,24 +66,24 @@ flowchart LR
   Runner[Local Node runner] --> Core
   Runner --> Contracts
   CLI[Local HTTP client] -->|GET /health on loopback| Runner
+  Web -->|paired, read-only status| Runner
 ```
 
-There is deliberately no browser-to-runner connection in stage 00. The
-[architecture](docs/ARCHITECTURE.md) describes the future event flow and the
-[transport ADR](docs/adr/0001-local-first-web-and-runner.md) records the security
-conditions required before connecting them.
+The browser connection follows [ADR 0002](docs/adr/0002-local-pairing.md) and grants
+status reading only. The [architecture](docs/ARCHITECTURE.md) describes the future event
+flow.
 
 | Workspace | Current responsibility |
 | --- | --- |
-| `apps/web` | Accessible, static foundation screen; no Node imports or secrets |
-| `apps/runner` | Validated startup options and restricted read-only health API |
-| `packages/contracts` | Strict, versioned runner health/status schemas |
+| `apps/web` | Guild hall page and pairing panel; no Node imports |
+| `apps/runner` | Read-only health API and the paired status API |
+| `packages/contracts` | Strict, versioned health, pairing and status schemas |
 | `packages/core` | Pure foundation status creation and presentation |
 
-The runner accepts only literal `127.0.0.1` or `::1` bind addresses. It verifies
-the exact Host authority, rejects browser-origin requests, accepts no payloads,
-and sends no CORS grants. It has no command API. Loopback is not authentication;
-the current surface is suitable only for local health checks. See the
+The health API accepts only literal `127.0.0.1` or `::1` bind addresses, verifies the
+exact Host and rejects browser requests. A separate listener on `127.0.0.1:4320` accepts
+only the page at `http://127.0.0.1:5173`, and only with a pairing code or session token.
+Neither has a command API. See the
 [security model](docs/SECURITY.md) and [runner configuration](docs/DEVELOPMENT.md).
 
 ## Current scope and roadmap
@@ -87,7 +91,7 @@ the current surface is suitable only for local health checks. See the
 SQLite is the planned zero-configuration default for the initial useful release.
 The maintainer-preferred cloud option is a user-owned Supabase project with a
 publishable key, end-user Auth and RLS. Privileged keys never belong in the browser
-or runner. Neither database is implemented or connected in stage 00. Other SQL
+or runner. Neither database is implemented or connected yet. Other SQL
 databases and providers are future work.
 
 The [product definition](docs/PRODUCT.md) and [roadmap](docs/ROADMAP.md) keep the
@@ -103,7 +107,7 @@ Report vulnerabilities privately using [SECURITY.md](SECURITY.md), rather than
 posting credentials or exploit details in an issue.
 
 Public screenshots and recordings must follow the [demo policy](docs/DEMO_POLICY.md):
-show actual behavior, or visibly label fixture-based demonstrations. Stage 00 has
+show actual behavior, or visibly label fixture-based demonstrations. Stage 01 has
 no demo agents or simulated successful work.
 
 This repository has its own history. No AgentNest source, assets or history are
@@ -114,7 +118,7 @@ may inform later designs, subject to independent implementation and license revi
 Licensed under the existing [MIT license](LICENSE).
 
 Suggested repository description: **Web-first AI agent workspace with a separately
-controlled local runner. Stage 00 foundation.**
+controlled local runner.**
 
 Suggested topics: `orbiguild`, `ai-agents`, `local-first`, `typescript`, `react`,
 `vite`, `npm-workspaces`, `open-source`. Topics describe direction, not completed

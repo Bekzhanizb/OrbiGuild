@@ -8,7 +8,8 @@ Read the [product definition](PRODUCT.md) and
 The npm monorepo has four workspaces. `contracts` is a browser-safe Zod schema
 package. `core` contains pure status creation and presentation. The web shell
 imports core without Node APIs. The Node runner imports core and contracts and
-exposes read-only health. No runtime connection exists between the web and runner.
+exposes read-only health. After pairing, the web page can also read status from a second
+runner listener, as specified in [ADR 0002](adr/0002-local-pairing.md).
 
 ```mermaid
 flowchart TD
@@ -17,6 +18,7 @@ flowchart TD
   Runner[apps/runner: Node HTTP health] --> Core
   Runner --> Contracts
   Client[Local HTTP client] -->|validated GET /health| Runner
+  Web -->|paired status on port 4320| Runner
 ```
 
 Shared packages publish only to local `dist` folders; npm packages are private.
@@ -44,7 +46,7 @@ OrbiGuild/
   .github/               CI, dependency hygiene, issue and PR templates
 ```
 
-Only contracts and core are package workspaces in stage 00. The future packages
+Only contracts and core are package workspaces today. The future packages
 will be introduced with concrete consumers, tests and build scripts. There are no
 empty packages implying that these integrations already work.
 
@@ -62,8 +64,7 @@ flowchart LR
   Browser -->|validated view models| Office[PixiJS office]
 ```
 
-The browser/runner arrow is a future authenticated transport, not a current
-localhost fetch. The runner alone will access filesystem, Git, commands and
+The browser/runner arrow includes future events; today it carries paired status only. The runner alone will access filesystem, Git, commands and
 provider credentials. Provider adapters will expose start, cancel, event streaming
 and approval requests; callers must check each provider's capabilities. The office
 will deterministically render validated events or visibly labelled demo events,
@@ -71,15 +72,16 @@ and will never originate execution events.
 
 ## Transport boundary
 
-Stage 00 provides only `GET /health`. Startup accepts literal `127.0.0.1` or `::1`
+The health listener provides only `GET /health`. Startup accepts literal `127.0.0.1` or `::1`
 and a validated port; no DNS resolution or wildcard binding is allowed. Requests
 must come from loopback, use the exact configured Host authority and contain no
 Origin or Fetch Metadata headers. Payloads and query strings are rejected. The
 server does not grant CORS or accept arbitrary commands.
 
 This unauthenticated, read-only health surface is not a secure execution channel.
-A later local MVP may accompany or serve a localhost web app with authenticated,
-narrow APIs, strict Origin/Host checks and CSRF protection. Binding to loopback
+The separate listener at `127.0.0.1:4320` has three routes: pair, read status and
+disconnect. It requires the exact page Origin, a one-time code and then a short-lived
+bearer token. It grants no execution authority. Binding to loopback
 alone does not stop malicious websites or other local processes. Hosted HTTPS UI
 to HTTP localhost is deferred: browser secure-context, local-network access,
 mixed-content and DNS-rebinding behavior vary. Future hosted use needs explicit
@@ -88,7 +90,7 @@ revocation, consent and workspace scoping. See the ADR for the decision gate.
 
 ## Persistence decision
 
-No driver, schema, migration, project or database is created in stage 00.
+No driver, schema, migration, project or database exists yet.
 
 SQLite is the future zero-configuration baseline. The runner owns the local file,
 migrations and backups. The maintainer-preferred optional cloud mode is a user-owned
